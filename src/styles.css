@@ -43,6 +43,11 @@ button.danger:hover {
   border-color: var(--danger);
   color: var(--danger);
 }
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+  border-color: var(--line);
+}
 
 input,
 select,
@@ -145,6 +150,15 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 3px;
+  cursor: grab;
+  border-radius: 8px;
+}
+.nav-slide:active {
+  cursor: grabbing;
+}
+/* drop target while dragging a thumbnail */
+.nav-slide.drag-over {
+  box-shadow: 0 0 0 2px var(--accent);
 }
 .nav-index {
   font-size: 10px;
