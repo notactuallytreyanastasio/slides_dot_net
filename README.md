@@ -38,15 +38,20 @@ npm run build    # production bundle in dist/
   preview and the presentation. Dollars inside fenced/inline code are left untouched.
 - **Speaker notes & presenter view** — each slide has a notes field; press **S** while
   presenting to open reveal's presenter view (current + next slide, notes, timer).
+- **Editing UX** — **undo/redo** (⌘Z / ⇧⌘Z, with a run of typing coalesced into one step),
+  **arrow-key navigation** between slides (when not editing text), and **drag-to-reorder** in
+  the thumbnail rail (drop a slide onto another, across stacks too).
+- **Image embedding** — paste or drop an image into the Markdown pane and it's embedded inline
+  as a base64 data URL at the cursor.
 - **Present mode** — full reveal.js presentation with real 2D keyboard navigation
   (arrows / space). Esc returns to the editor.
 - **Persistence** — autosaves to `localStorage`; Export/Import a deck as JSON.
 - **Export HTML / PDF** — **Export HTML** downloads a self-contained reveal.js 5.x
-  presentation (single `.html`, all assets from the jsDelivr CDN). It embeds each slide
-  via reveal's own markdown plugin, preserving the 2D column structure, speaker notes
-  (emitted as `Note:` blocks), and the deck transition. Open it in any browser to present;
-  to get a PDF, use the browser's Print dialog (Save as PDF) — or append `?print-pdf` to
-  the file URL first for reveal's dedicated print layout.
+  presentation (single `.html`, assets from the jsDelivr CDN). Each slide is rendered through
+  the app's own pipeline, so fragments, KaTeX math, code highlighting, per-slide backgrounds
+  and tweet embeds all carry over; the 2D column structure, speaker notes and deck transition
+  are preserved. Open it in any browser to present; to get a PDF, use the browser's Print
+  dialog (Save as PDF) — or append `?print-pdf` to the file URL first for reveal's print layout.
 
 ## Layout
 
