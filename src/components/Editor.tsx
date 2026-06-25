@@ -1,0 +1,87 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import { CANVAS_H, CANVAS_W, useStore } from '../store';
+import { MarkdownSlide, parseDirectives } from '../markdown';
+import { THEMES } from '../themes';
+
+// Turn a background directive VALUE into a CSS `background` shorthand for the
+// static preview/thumbnail. Images get explicit cover sizing so they fill the
+// canvas (approximating reveal's data-background-image) instead of tiling.
+export function bgStyle(background?: string): string | undefined {
+  if (!background) return undefined;
+  if (/^url\(/i.test(background)) return `${background} center/cover no-repeat`;
+  return background; // gradient or color passes through
+}
+
+// A reveal-sized slide canvas, scaled to fit its container.
+function PreviewStage({ md, dark }: { md: string; dark: boolean }) {
+  const background = bgStyle(parseDirectives(md).background);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+
+  useLayoutEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const update = () => {
+      const pad = 32;
+      setScale(Math.max(0.1, Math.min((el.clientWidth - pad) / CANVAS_W, (el.clientHeight - pad) / CANVAS_H)));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  return (
+    <div className="preview-wrap" ref={wrapRef}>
+      <div className="preview-frame" style={{ width: CANVAS_W * scale, height: CANVAS_H * scale }}>
+        <div style={{ width: CANVAS_W, height: CANVAS_H, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
+          <MarkdownSlide md={md} className={`md-slide${dark ? ' dark' : ''}`} style={background ? { background } : undefined} hydrateTweets tweetTheme={dark ? 'dark' : 'light'} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Editor() {
+  const deck = useStore((s) => s.deck);
+  const col = useStore((s) => s.col);
+  const row = useStore((s) => s.row);
+  const setMarkdown = useStore((s) => s.setMarkdown);
+  const setNotes = useStore((s) => s.setNotes);
+
+  const slide = deck.columns[col]?.[row] ?? deck.columns[0][0];
+  const dark = (THEMES[deck.theme] ?? THEMES.white).dark;
+
+  return (
+    <div className="md-editor">
+      <div className="source-pane">
+        <div className="pane-head">
+          Markdown
+          <span className="pane-hint">paste a tweet/X link on its own line to embed it; add <code>&lt;!-- fragments --&gt;</code> to reveal list items one at a time; set a slide background with <code>&lt;!-- bg: #1e293b --&gt;</code> (color, gradient, or <code>url(...)</code>); write LaTeX math as <code>$inline$</code> or <code>$$display$$</code></span>
+        </div>
+        <textarea
+          className="source-area"
+          spellCheck={false}
+          value={slide.markdown}
+          onChange={(e) => setMarkdown(e.target.value)}
+          placeholder={'# Heading\n\n- point one\n- point two'}
+        />
+        <div className="pane-head notes-head">
+          Speaker notes
+          <span className="pane-hint">visible only in presenter view (press S while presenting)</span>
+        </div>
+        <textarea
+          className="notes-area"
+          spellCheck={false}
+          value={slide.notes ?? ''}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder={'Notes for this slide — only you see these.'}
+        />
+      </div>
+      <div className="preview-pane">
+        <div className="pane-head">Preview</div>
+        <PreviewStage md={slide.markdown} dark={dark} />
+      </div>
+    </div>
+  );
+}

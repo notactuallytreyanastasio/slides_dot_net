@@ -1,0 +1,421 @@
+:root {
+  --bg: #0e0f13;
+  --panel: #181a21;
+  --panel-2: #1f222b;
+  --line: #2c2f3a;
+  --text: #e6e8ee;
+  --muted: #9aa0ad;
+  --accent: #3b82f6;
+  --danger: #ef4444;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+}
+
+button {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 9px;
+  cursor: pointer;
+}
+button:hover {
+  border-color: var(--accent);
+}
+button.danger:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 6px;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* Toolbar */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.brand {
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.3px;
+}
+.title-input {
+  width: 200px;
+}
+.tb-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+}
+.tb-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+.tb-spacer {
+  flex: 1;
+}
+.present-btn {
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+/* Body layout */
+.body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+/* Navigator */
+.navigator {
+  width: 250px;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  overflow: auto;
+  flex-shrink: 0;
+}
+.nav-head {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  z-index: 2;
+}
+.nav-head .hint {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.nav-grid {
+  display: flex;
+  gap: 22px;
+  padding: 14px 22px;
+  align-items: flex-start;
+}
+.nav-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.nav-slide {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.nav-index {
+  font-size: 10px;
+  color: var(--muted);
+}
+.nav-tile {
+  position: relative;
+}
+.thumb {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+  background: #fff;
+}
+.thumb.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35);
+}
+
+/* slides.com-style hover + buttons */
+.plus {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 15px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  border: 2px solid var(--panel);
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.12s;
+  z-index: 3;
+}
+.nav-tile:hover .plus {
+  opacity: 1;
+}
+.plus:hover {
+  filter: brightness(1.15);
+}
+.plus-right {
+  right: -11px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.plus-down {
+  bottom: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* Markdown editor: source + preview */
+.md-editor {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+.source-pane {
+  width: 42%;
+  min-width: 280px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--line);
+}
+.preview-pane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pane-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.pane-hint {
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #6c7280;
+}
+.source-area {
+  flex: 1;
+  resize: none;
+  border: 0;
+  border-radius: 0;
+  background: #0c0d11;
+  color: #d6dae3;
+  font-family: 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.6;
+  padding: 16px 18px;
+  outline: none;
+}
+.notes-head {
+  border-top: 1px solid var(--line);
+}
+.notes-area {
+  flex: 0 0 22%;
+  min-height: 70px;
+  resize: none;
+  border: 0;
+  border-radius: 0;
+  background: #0c0d11;
+  color: #c7cdd8;
+  font-family: 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.55;
+  padding: 12px 18px;
+  outline: none;
+}
+.preview-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0a0b0e;
+  background-image: radial-gradient(circle, #1a1c22 1px, transparent 1px);
+  background-size: 22px 22px;
+  overflow: hidden;
+  min-height: 0;
+}
+.preview-frame {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+}
+
+/* A rendered markdown slide (editor preview + thumbnails). Approximates reveal. */
+.md-slide {
+  width: 960px;
+  height: 700px;
+  box-sizing: border-box;
+  background: #fff;
+  color: #222;
+  font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif;
+  font-size: 42px;
+  line-height: 1.3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  padding: 40px 60px;
+  overflow: hidden;
+}
+.md-slide.dark {
+  background: #191919;
+  color: #fff;
+}
+.md-slide h1,
+.md-slide h2,
+.md-slide h3,
+.md-slide h4 {
+  margin: 0.25em 0;
+  font-weight: 600;
+  line-height: 1.1;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+.md-slide h1 {
+  font-size: 2.3em;
+}
+.md-slide h2 {
+  font-size: 1.6em;
+}
+.md-slide h3 {
+  font-size: 1.3em;
+}
+.md-slide p {
+  margin: 0.35em 0;
+}
+.md-slide a {
+  color: #2a76dd;
+}
+.md-slide.dark a {
+  color: #6ca0f6;
+}
+.md-slide strong {
+  font-weight: 700;
+}
+.md-slide ul,
+.md-slide ol {
+  display: inline-block;
+  text-align: left;
+  margin: 0.35em auto;
+}
+.md-slide li {
+  margin: 0.15em 0;
+}
+.md-slide img {
+  max-width: 100%;
+  max-height: 60%;
+  object-fit: contain;
+  margin: 0.2em auto;
+}
+.md-slide blockquote {
+  border-left: 4px solid currentColor;
+  opacity: 0.85;
+  padding-left: 0.6em;
+  margin: 0.4em auto;
+  text-align: left;
+  font-style: italic;
+}
+.md-slide pre {
+  text-align: left;
+  font-size: 0.5em;
+  background: transparent;
+  padding: 0;
+  margin: 0.4em auto;
+  border-radius: 10px;
+  overflow: hidden;
+  max-width: 100%;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+/* highlight.js (atom-one-dark) paints the code element; let it own the card */
+.md-slide pre code.hljs {
+  display: block;
+  padding: 0.9em 1.1em;
+  border-radius: 10px;
+  overflow-x: auto;
+  line-height: 1.45;
+}
+.md-slide code {
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.85em;
+}
+/* inline code (not a highlighted block) keeps a subtle chip */
+.md-slide :not(pre) > code {
+  background: rgba(127, 127, 127, 0.16);
+  padding: 0.05em 0.3em;
+  border-radius: 4px;
+}
+.md-slide hr {
+  width: 60%;
+  border: 0;
+  border-top: 2px solid rgba(127, 127, 127, 0.3);
+}
+.md-slide .md-tweet {
+  margin: 0.3em auto;
+  min-height: 1em;
+}
+
+/* Present overlay */
+.present-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #000;
+}
+.present-overlay .reveal {
+  width: 100%;
+  height: 100%;
+}
+.exit-present {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 1001;
+  background: rgba(0, 0, 0, 0.6);
+}
