@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import type { ClipboardEvent, DragEvent } from 'react';
 import { CANVAS_H, CANVAS_W, useStore } from '../store';
 import { MarkdownSlide, parseDirectives } from '../markdown';
 import { THEMES } from '../themes';
@@ -48,22 +49,52 @@ export function Editor() {
   const row = useStore((s) => s.row);
   const setMarkdown = useStore((s) => s.setMarkdown);
   const setNotes = useStore((s) => s.setNotes);
+  const sourceRef = useRef<HTMLTextAreaElement>(null);
 
   const slide = deck.columns[col]?.[row] ?? deck.columns[0][0];
   const dark = (THEMES[deck.theme] ?? THEMES.white).dark;
+
+  // Embed a pasted/dropped image as a Markdown image with a base64 data URL,
+  // inserted at the cursor. Returns true if an image was handled.
+  const embedImage = (files: FileList | undefined | null) => {
+    const img = files && Array.from(files).find((f) => f.type.startsWith('image/'));
+    if (!img) return false;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const ta = sourceRef.current;
+      const md = slide.markdown;
+      const start = ta?.selectionStart ?? md.length;
+      const end = ta?.selectionEnd ?? md.length;
+      const alt = img.name.replace(/\.[^.]+$/, '') || 'image';
+      const snippet = `\n![${alt}](${String(reader.result)})\n`;
+      setMarkdown(md.slice(0, start) + snippet + md.slice(end));
+    };
+    reader.readAsDataURL(img);
+    return true;
+  };
+
+  const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    if (embedImage(e.clipboardData?.files)) e.preventDefault();
+  };
+  const onDrop = (e: DragEvent<HTMLTextAreaElement>) => {
+    if (embedImage(e.dataTransfer?.files)) e.preventDefault();
+  };
 
   return (
     <div className="md-editor">
       <div className="source-pane">
         <div className="pane-head">
           Markdown
-          <span className="pane-hint">paste a tweet/X link on its own line to embed it; add <code>&lt;!-- fragments --&gt;</code> to reveal list items one at a time; set a slide background with <code>&lt;!-- bg: #1e293b --&gt;</code> (color, gradient, or <code>url(...)</code>); write LaTeX math as <code>$inline$</code> or <code>$$display$$</code></span>
+          <span className="pane-hint">paste a tweet/X link on its own line to embed it; paste or drop an image to embed it; add <code>&lt;!-- fragments --&gt;</code> to reveal list items one at a time; set a slide background with <code>&lt;!-- bg: #1e293b --&gt;</code> (color, gradient, or <code>url(...)</code>); write LaTeX math as <code>$inline$</code> or <code>$$display$$</code></span>
         </div>
         <textarea
+          ref={sourceRef}
           className="source-area"
           spellCheck={false}
           value={slide.markdown}
           onChange={(e) => setMarkdown(e.target.value)}
+          onPaste={onPaste}
+          onDrop={onDrop}
           placeholder={'# Heading\n\n- point one\n- point two'}
         />
         <div className="pane-head notes-head">
