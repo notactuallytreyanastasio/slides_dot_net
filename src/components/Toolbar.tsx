@@ -109,6 +109,10 @@ export function Toolbar() {
   const deleteSlide = useStore((s) => s.deleteSlide);
   const moveColumn = useStore((s) => s.moveColumn);
   const moveSlide = useStore((s) => s.moveSlide);
+  const undo = useStore((s) => s.undo);
+  const redo = useStore((s) => s.redo);
+  const canUndo = useStore((s) => s.past.length > 0);
+  const canRedo = useStore((s) => s.future.length > 0);
   const importDeck = useStore((s) => s.importDeck);
   const resetDeck = useStore((s) => s.resetDeck);
 
@@ -155,6 +159,15 @@ export function Toolbar() {
     <div className="toolbar">
       <div className="brand">◆ RevealSlides</div>
       <input className="title-input" value={deck.title} onChange={(e) => setTitle(e.target.value)} />
+
+      <div className="tb-group">
+        <button title="Undo (⌘Z)" disabled={!canUndo} onClick={undo}>
+          ↶
+        </button>
+        <button title="Redo (⇧⌘Z)" disabled={!canRedo} onClick={redo}>
+          ↷
+        </button>
+      </div>
 
       <div className="tb-group">
         <button title="Move slide left" onClick={() => moveColumn(-1)}>
