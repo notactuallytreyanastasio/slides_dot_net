@@ -38,10 +38,11 @@ npm run build    # production bundle in dist/
   preview and the presentation. Dollars inside fenced/inline code are left untouched.
 - **Speaker notes & presenter view** — each slide has a notes field; press **S** while
   presenting to open reveal's presenter view (current + next slide, notes, timer).
-- **Editing UX** — **undo/redo** (⌘Z / ⇧⌘Z, with a run of typing coalesced into one step),
-  **arrow-key navigation** between slides (when not editing text), **drag-to-reorder** in
-  the thumbnail rail (drop a slide onto another, across stacks too), and a **right-click context
-  menu** (Duplicate / Delete / Add right / Add below).
+- **Editing UX** — a **formatting toolbar** (headings, bold/italic, list, quote, link, code) with
+  inline shortcuts (⌘B / ⌘I / ⌘K), **undo/redo** (⌘Z / ⇧⌘Z, with a run of typing coalesced into
+  one step), **arrow-key navigation** between slides, **⌘D** to duplicate and **⌘↵ / F5** to
+  present, **drag-to-reorder** in the thumbnail rail (across stacks too), and a **right-click
+  context menu** (Duplicate / Delete / Add right / Add below).
 - **Image embedding** — paste or drop an image into the Markdown pane and it's embedded inline
   as a base64 data URL at the cursor.
 - **Code copy + line numbers** — fenced code blocks in the editor preview get a hover **Copy**
