@@ -7,6 +7,7 @@ import 'highlight.js/styles/atom-one-dark.css';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import { loadTwitter, tweetId, TWEET_LINE } from './tweet';
+import { loadBluesky, parseBlueskyUrl, resolveBlueskyDid, BLUESKY_LINE } from './bluesky';
 
 // Syntax-highlight fenced code blocks. Runs for both the editor preview and
 // presentation, since both render through <MarkdownSlide>.
@@ -109,8 +110,8 @@ export function parseDirectives(md: string): SlideDirectives {
   return { background, fragments, body };
 }
 
-// Render markdown to HTML. A line that is only a tweet/X link becomes a
-// placeholder div that gets hydrated into a live embed by <MarkdownSlide>.
+// Render markdown to HTML. A line that is only a tweet/X or Bluesky post link
+// becomes a placeholder div that gets hydrated into a live embed by <MarkdownSlide>.
 // Directives ("<!-- fragments -->", "<!-- bg: ... -->") are parsed and stripped
 // up front so they never leak into the output, in preview or present.
 export function renderMarkdown(md: string, codeTools = false): string {
@@ -122,6 +123,10 @@ export function renderMarkdown(md: string, codeTools = false): string {
       if (TWEET_LINE.test(t)) {
         const url = t.startsWith('http') ? t : `https://${t}`;
         return `\n<div class="md-tweet" data-tweet-url="${url}"></div>\n`;
+      }
+      if (BLUESKY_LINE.test(t)) {
+        const url = t.startsWith('http') ? t : `https://${t}`;
+        return `\n<div class="md-bluesky" data-bluesky-url="${url}"></div>\n`;
       }
       return line;
     })
@@ -233,6 +238,42 @@ export function MarkdownSlide({
       loadTwitter().then((twttr) => {
         if (cancelled || !twttr) return;
         twttr.widgets.createTweet(id, host, { theme: tweetTheme, conversation: 'none', align: 'center', dnt: true });
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [html, hydrateTweets, tweetTheme]);
+
+  // Hydrate Bluesky placeholders, mirroring the tweet effect. embed.js needs an
+  // at:// URI carrying a DID, so we resolve the handle first, drop in the
+  // `[data-bluesky-uri]` node it looks for, then ask it to scan our host.
+  useEffect(() => {
+    if (!hydrateTweets || !ref.current) return;
+    const hosts = Array.from(ref.current.querySelectorAll<HTMLElement>('.md-bluesky[data-bluesky-url]'));
+    let cancelled = false;
+    hosts.forEach((host) => {
+      if (host.dataset.loaded === '1') return;
+      const parsed = parseBlueskyUrl(host.dataset.blueskyUrl || '');
+      if (!parsed) {
+        host.textContent = '🦋 invalid Bluesky link';
+        return;
+      }
+      host.dataset.loaded = '1';
+      resolveBlueskyDid(parsed.repo).then((did) => {
+        if (cancelled) return;
+        if (!did) {
+          host.textContent = '🦋 could not load Bluesky post';
+          return;
+        }
+        const ph = document.createElement('div');
+        ph.setAttribute('data-bluesky-uri', `at://${did}/app.bsky.feed.post/${parsed.rkey}`);
+        ph.dataset.blueskyEmbedColorMode = tweetTheme;
+        host.appendChild(ph);
+        loadBluesky().then((bsky) => {
+          if (cancelled || !bsky) return;
+          bsky.scan(host);
+        });
       });
     });
     return () => {

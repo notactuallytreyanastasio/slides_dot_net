@@ -198,7 +198,7 @@ export function Editor() {
           <details className="help">
             <summary title="Formatting tips">?</summary>
             <div className="help-pop">
-              <p>Paste a <strong>tweet/X link</strong> on its own line to embed it.</p>
+              <p>Paste a <strong>tweet/X</strong> or <strong>Bluesky</strong> link on its own line to embed it.</p>
               <p>Paste or drop an <strong>image</strong> to embed it inline.</p>
               <p>Reveal list items one at a time: <code>&lt;!-- fragments --&gt;</code></p>
               <p>Set a slide background: <code>&lt;!-- bg: #1e293b --&gt;</code> — a color, gradient, or <code>url(...)</code>.</p>
