@@ -39,10 +39,16 @@ npm run build    # production bundle in dist/
 - **Speaker notes & presenter view** — each slide has a notes field; press **S** while
   presenting to open reveal's presenter view (current + next slide, notes, timer).
 - **Editing UX** — **undo/redo** (⌘Z / ⇧⌘Z, with a run of typing coalesced into one step),
-  **arrow-key navigation** between slides (when not editing text), and **drag-to-reorder** in
-  the thumbnail rail (drop a slide onto another, across stacks too).
+  **arrow-key navigation** between slides (when not editing text), **drag-to-reorder** in
+  the thumbnail rail (drop a slide onto another, across stacks too), and a **right-click context
+  menu** (Duplicate / Delete / Add right / Add below).
 - **Image embedding** — paste or drop an image into the Markdown pane and it's embedded inline
   as a base64 data URL at the cursor.
+- **Code copy + line numbers** — fenced code blocks in the editor preview get a hover **Copy**
+  button and a line-number gutter (presentation and exports keep clean code blocks).
+- **Share links (no backend)** — the **Share** button copies a URL that carries the whole deck,
+  LZ-compressed, in the hash (`#/view/<…>`). Opening that link shows the deck as a full-screen,
+  read-only presentation — no editor, and it never overwrites the visitor's own saved deck.
 - **Present mode** — full reveal.js presentation with real 2D keyboard navigation
   (arrows / space). Esc returns to the editor.
 - **Persistence** — autosaves to `localStorage`; Export/Import a deck as JSON.
