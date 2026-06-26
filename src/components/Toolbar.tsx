@@ -3,6 +3,7 @@ import { CANVAS_H, CANVAS_W, useStore } from '../store';
 import { renderMarkdown, parseDirectives } from '../markdown';
 import { THEME_NAMES } from '../themes';
 import { buildViewerUrl } from '../share';
+import { loadDeckFromFile } from '../deckIO';
 import type { Deck, Slide } from '../types';
 
 const TRANSITIONS = ['none', 'fade', 'slide', 'convex', 'concave', 'zoom'];
@@ -75,6 +76,7 @@ ${slidesHtml}
   <script src="${CDN}/dist/reveal.js"></script>
   <script src="${CDN}/plugin/notes/notes.js"></script>
   <script src="https://platform.twitter.com/widgets.js" async></script>
+  <script async src="https://embed.bsky.app/static/embed.js" charset="utf-8"></script>
   <script>
     Reveal.initialize({
       width: ${CANVAS_W},
@@ -95,6 +97,29 @@ ${slidesHtml}
         twttr.widgets.createTweet(m[1], el, { align: 'center', dnt: true });
       });
     })();
+    // Hydrate Bluesky placeholders: resolve handle->DID, then let embed.js render.
+    (function hydrateBsky() {
+      if (!(window.bluesky && window.bluesky.scan)) return setTimeout(hydrateBsky, 300);
+      document.querySelectorAll('.md-bluesky[data-bluesky-url]').forEach(function (el) {
+        if (el.dataset.loaded) return;
+        var m = (el.getAttribute('data-bluesky-url') || '').match(/bsky\\.app\\/profile\\/([^/\\s]+)\\/post\\/([^/\\s?#]+)/i);
+        if (!m) return;
+        el.dataset.loaded = '1';
+        var repo = m[1], rkey = m[2];
+        var render = function (did) {
+          if (!did) { el.textContent = '🦋 could not load Bluesky post'; return; }
+          var ph = document.createElement('div');
+          ph.setAttribute('data-bluesky-uri', 'at://' + did + '/app.bsky.feed.post/' + rkey);
+          el.appendChild(ph);
+          window.bluesky.scan(el);
+        };
+        if (repo.indexOf('did:') === 0) return render(repo);
+        fetch('https://public.api.bsky.app/xrpc/com.atproto.identity.resolveHandle?handle=' + encodeURIComponent(repo))
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (j) { render(j && j.did); })
+          .catch(function () { render(null); });
+      });
+    })();
   </script>
 </body>
 </html>
@@ -111,7 +136,6 @@ export function Toolbar() {
   const redo = useStore((s) => s.redo);
   const canUndo = useStore((s) => s.past.length > 0);
   const canRedo = useStore((s) => s.future.length > 0);
-  const importDeck = useStore((s) => s.importDeck);
   const resetDeck = useStore((s) => s.resetDeck);
 
   const fileInput = useRef<HTMLInputElement>(null);
@@ -166,18 +190,9 @@ export function Toolbar() {
     }
   };
 
-  const importJson = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result)) as Deck;
-        if (!parsed.columns || !Array.isArray(parsed.columns)) throw new Error('bad deck');
-        importDeck(parsed);
-      } catch {
-        alert('That file is not a valid deck export.');
-      }
-    };
-    reader.readAsText(file);
+  const importJson = async (file: File) => {
+    const r = await loadDeckFromFile(file);
+    if (!r.ok) alert(r.error);
   };
 
   return (
@@ -252,7 +267,7 @@ export function Toolbar() {
       <input
         ref={fileInput}
         type="file"
-        accept="application/json"
+        accept=".json,application/json"
         hidden
         onChange={(e) => e.target.files?.[0] && importJson(e.target.files[0])}
       />

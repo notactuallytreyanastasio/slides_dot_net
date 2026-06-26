@@ -391,6 +391,48 @@ select {
   z-index: 900;
   cursor: col-resize;
 }
+
+/* File drag-and-drop (load a .json deck). pointer-events:none so the drop still
+   reaches the element under the cursor and bubbles to the window handler. */
+.file-drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(27, 29, 33, 0.16);
+}
+.file-drop-card {
+  background: var(--panel);
+  border: 2px dashed var(--ring);
+  border-radius: 16px;
+  padding: 34px 50px;
+  text-align: center;
+  box-shadow: var(--shadow-md);
+}
+.fd-icon {
+  font-size: 38px;
+  line-height: 1;
+  font-weight: 700;
+}
+.fd-title {
+  margin-top: 10px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.fd-sub {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.fd-sub code {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.5px 4px;
+}
 .preview-pane {
   flex: 1;
   display: flex;
@@ -662,9 +704,17 @@ select {
   border: 0;
   border-top: 2px solid rgba(127, 127, 127, 0.3);
 }
-.md-slide .md-tweet {
+.md-slide .md-tweet,
+.md-slide .md-bluesky {
   margin: 0.3em auto;
   min-height: 1em;
+}
+/* embed.js centers its own 600px iframe container; keep our host full-width so
+   it can. */
+.md-slide .md-bluesky {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 /* Fenced code block wrapper: hosts the hover copy button and the line-number

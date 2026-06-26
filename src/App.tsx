@@ -5,6 +5,7 @@ import { Toolbar } from './components/Toolbar';
 import { SlideNavigator } from './components/SlideNavigator';
 import { Editor } from './components/Editor';
 import { readViewerHash, decodeDeck } from './share';
+import { loadDeckFromFile } from './deckIO';
 
 const Present = lazy(() => import('./components/Present').then((m) => ({ default: m.Present })));
 
@@ -29,6 +30,10 @@ export default function App() {
   });
   const [navDragging, setNavDragging] = useState(false);
   const navLastDown = useRef(0);
+
+  // Drag-and-drop a .json deck file anywhere onto the app to load it.
+  const [fileOver, setFileOver] = useState(false);
+  const dragDepth = useRef(0);
 
   const onNavSplitDown = (e: ReactMouseEvent) => {
     e.preventDefault(); // suppress selection (also suppresses native dblclick)
@@ -111,6 +116,51 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [mode]);
 
+  // Drag a deck file (.json) anywhere onto the app to load it. We only claim
+  // non-image file drags, so the editor's image-paste/drop is left untouched.
+  // Loading is undoable (importDeck records history), so this can't silently
+  // clobber unsaved work.
+  useEffect(() => {
+    if (isViewer || mode === 'present') return;
+    const isDeckDrag = (e: DragEvent) =>
+      !!e.dataTransfer && Array.from(e.dataTransfer.items || []).some((i) => i.kind === 'file' && !i.type.startsWith('image/'));
+    const onOver = (e: DragEvent) => {
+      if (isDeckDrag(e)) e.preventDefault();
+    };
+    const onEnter = (e: DragEvent) => {
+      if (isDeckDrag(e)) {
+        dragDepth.current++;
+        setFileOver(true);
+      }
+    };
+    const onLeave = () => {
+      dragDepth.current = Math.max(0, dragDepth.current - 1);
+      if (dragDepth.current === 0) setFileOver(false);
+    };
+    const onDrop = async (e: DragEvent) => {
+      dragDepth.current = 0;
+      setFileOver(false);
+      const file = Array.from(e.dataTransfer?.files || []).find(
+        (f) => f.name.toLowerCase().endsWith('.json') || f.type === 'application/json',
+      );
+      if (!file) return; // not a deck file — leave it to the editor's image-drop handler
+      e.preventDefault();
+      const r = await loadDeckFromFile(file);
+      if (!r.ok) alert(r.error);
+    };
+    window.addEventListener('dragover', onOver);
+    window.addEventListener('dragenter', onEnter);
+    window.addEventListener('dragleave', onLeave);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragover', onOver);
+      window.removeEventListener('dragenter', onEnter);
+      window.removeEventListener('dragleave', onLeave);
+      window.removeEventListener('drop', onDrop);
+      dragDepth.current = 0;
+    };
+  }, [isViewer, mode]);
+
   // Viewer link: render only the read-only presentation (or an error). This
   // branch must not touch any store mutation so it cannot clobber localStorage.
   if (isViewer) {
@@ -139,6 +189,17 @@ export default function App() {
         <Suspense fallback={null}>
           <Present />
         </Suspense>
+      )}
+      {fileOver && (
+        <div className="file-drop-overlay">
+          <div className="file-drop-card">
+            <div className="fd-icon">⤓</div>
+            <div className="fd-title">Drop to load deck</div>
+            <div className="fd-sub">
+              Release a <code>.json</code> deck export to open it
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

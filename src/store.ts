@@ -256,7 +256,10 @@ export const useStore = create<State>()(
           });
         },
 
-        importDeck: (deck) => set({ deck, col: 0, row: 0, past: [], future: [], lastEdit: null }),
+        // Importing replaces the deck but is undoable: record the current deck
+        // into history first, so an accidental import (over unsaved work) can be
+        // reverted with ⌘Z.
+        importDeck: (deck) => set({ deck, col: 0, row: 0, lastEdit: null, ...record() }),
         resetDeck: () => set({ deck: makeDeck(), col: 0, row: 0, past: [], future: [], lastEdit: null }),
       };
     },
