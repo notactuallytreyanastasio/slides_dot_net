@@ -20,7 +20,7 @@ function Thumb({ slide, active, dark, onClick }: { slide: Slide; active: boolean
   );
 }
 
-export function SlideNavigator() {
+export function SlideNavigator({ width }: { width?: number }) {
   const deck = useStore((s) => s.deck);
   const col = useStore((s) => s.col);
   const row = useStore((s) => s.row);
@@ -70,7 +70,7 @@ export function SlideNavigator() {
   };
 
   return (
-    <div className="navigator">
+    <div className="navigator" style={width ? { width } : undefined}>
       <div className="nav-head">
         <span>Slides · {total}</span>
         <span className="hint">→ horizontal · ↓ vertical · drag to reorder</span>
@@ -131,10 +131,11 @@ export function SlideNavigator() {
       </div>
       {menu && (
         <div className="ctx-menu" style={{ left: menu.x, top: menu.y }} onMouseDown={(e) => e.stopPropagation()}>
-          <button onClick={() => { selectSlide(menu.col, menu.row); duplicateSlide(menu.col, menu.row); setMenu(null); }}>Duplicate</button>
-          <button onClick={() => { selectSlide(menu.col, menu.row); deleteSlide(); setMenu(null); }}>Delete</button>
-          <button onClick={() => { addColumnAfter(menu.col); setMenu(null); }}>Add slide right</button>
           <button onClick={() => { selectSlide(menu.col, menu.row); addSlideAfter(menu.col, menu.row); setMenu(null); }}>Add slide below</button>
+          <button onClick={() => { addColumnAfter(menu.col); setMenu(null); }}>Add slide right</button>
+          <button onClick={() => { selectSlide(menu.col, menu.row); duplicateSlide(menu.col, menu.row); setMenu(null); }}>Duplicate</button>
+          <div className="sep" />
+          <button className="danger" onClick={() => { selectSlide(menu.col, menu.row); deleteSlide(); setMenu(null); }}>Delete</button>
         </div>
       )}
     </div>

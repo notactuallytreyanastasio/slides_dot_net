@@ -1,4 +1,5 @@
-import { useEffect, useMemo, lazy, Suspense } from 'react';
+import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
+import type { MouseEvent as ReactMouseEvent } from 'react';
 import { useStore } from './store';
 import { Toolbar } from './components/Toolbar';
 import { SlideNavigator } from './components/SlideNavigator';
@@ -13,8 +14,47 @@ function inField(el: EventTarget | null) {
   return !!t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.isContentEditable);
 }
 
+// Persisted, draggable width of the slide-navigator rail.
+const NAV_KEY = 'rs-nav-w';
+const NAV_DEFAULT = 252;
+const NAV_MIN = 190;
+const NAV_MAX = 620;
+
 export default function App() {
   const mode = useStore((s) => s.mode);
+
+  const [navW, setNavW] = useState(() => {
+    const n = Number(localStorage.getItem(NAV_KEY));
+    return n >= NAV_MIN && n <= NAV_MAX ? n : NAV_DEFAULT;
+  });
+  const [navDragging, setNavDragging] = useState(false);
+  const navLastDown = useRef(0);
+
+  const onNavSplitDown = (e: ReactMouseEvent) => {
+    e.preventDefault(); // suppress selection (also suppresses native dblclick)
+    const now = Date.now();
+    if (now - navLastDown.current < 300) {
+      navLastDown.current = 0;
+      setNavW(NAV_DEFAULT);
+      localStorage.setItem(NAV_KEY, String(NAV_DEFAULT));
+      return;
+    }
+    navLastDown.current = now;
+    setNavDragging(true);
+    let latest = navW;
+    const move = (ev: MouseEvent) => {
+      latest = Math.max(NAV_MIN, Math.min(NAV_MAX, ev.clientX));
+      setNavW(latest);
+    };
+    const up = () => {
+      setNavDragging(false);
+      localStorage.setItem(NAV_KEY, String(latest));
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  };
 
   // Detect a read-only viewer link once on mount. `isViewer` is true whenever
   // the hash is a /view/ link (even if the payload is garbage); `deck` is the
@@ -58,13 +98,14 @@ export default function App() {
         return;
       }
 
-      // Arrow navigation only when not editing text.
+      // Arrow navigation + delete only when not editing text.
       if (inField(e.target)) return;
-      const { col, row, selectSlide } = useStore.getState();
+      const { col, row, selectSlide, deleteSlide } = useStore.getState();
       if (e.key === 'ArrowLeft') (e.preventDefault(), selectSlide(col - 1, row));
       else if (e.key === 'ArrowRight') (e.preventDefault(), selectSlide(col + 1, row));
       else if (e.key === 'ArrowUp') (e.preventDefault(), selectSlide(col, row - 1));
       else if (e.key === 'ArrowDown') (e.preventDefault(), selectSlide(col, row + 1));
+      else if (e.key === 'Delete') (e.preventDefault(), deleteSlide());
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -85,8 +126,14 @@ export default function App() {
     <div className="app">
       <Toolbar />
       <div className="body">
-        <SlideNavigator />
+        <SlideNavigator width={navW} />
+        <div
+          className={`splitter${navDragging ? ' dragging' : ''}`}
+          onMouseDown={onNavSplitDown}
+          title="Drag to resize · double-click to reset"
+        />
         <Editor />
+        {navDragging && <div className="drag-overlay" />}
       </div>
       {mode === 'present' && (
         <Suspense fallback={null}>

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { ClipboardEvent, DragEvent, KeyboardEvent } from 'react';
+import type { ClipboardEvent, DragEvent, KeyboardEvent, MouseEvent as ReactMouseEvent } from 'react';
 import { CANVAS_H, CANVAS_W, useStore } from '../store';
 import { MarkdownSlide, parseDirectives } from '../markdown';
 import { THEMES } from '../themes';
@@ -46,6 +46,13 @@ function PreviewStage({ md, dark }: { md: string; dark: boolean }) {
   );
 }
 
+// Fraction of the editor width given to the source pane. Clamped so neither
+// side collapses; persisted so a wide-monitor layout survives reloads.
+const SPLIT_KEY = 'rs-source-frac';
+const SPLIT_DEFAULT = 0.42;
+const SPLIT_MIN = 0.2;
+const SPLIT_MAX = 0.8;
+
 export function Editor() {
   const deck = useStore((s) => s.deck);
   const col = useStore((s) => s.col);
@@ -53,9 +60,54 @@ export function Editor() {
   const setMarkdown = useStore((s) => s.setMarkdown);
   const setNotes = useStore((s) => s.setNotes);
   const sourceRef = useRef<HTMLTextAreaElement>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
 
-  const slide = deck.columns[col]?.[row] ?? deck.columns[0][0];
+  // Source/preview split position.
+  const [frac, setFrac] = useState(() => {
+    const s = parseFloat(localStorage.getItem(SPLIT_KEY) || '');
+    return s >= SPLIT_MIN && s <= SPLIT_MAX ? s : SPLIT_DEFAULT;
+  });
+  const [dragging, setDragging] = useState(false);
+  const lastDownRef = useRef(0);
+
+  const resetSplit = () => {
+    setFrac(SPLIT_DEFAULT);
+    localStorage.setItem(SPLIT_KEY, String(SPLIT_DEFAULT));
+  };
+
+  const onSplitDown = (e: ReactMouseEvent) => {
+    e.preventDefault(); // suppress text selection (also suppresses native dblclick)
+    const now = Date.now();
+    if (now - lastDownRef.current < 300) {
+      // Manual double-click detection: reset to the default split.
+      lastDownRef.current = 0;
+      resetSplit();
+      return;
+    }
+    lastDownRef.current = now;
+    setDragging(true);
+    let latest = frac;
+    const move = (ev: MouseEvent) => {
+      const el = editorRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      latest = Math.max(SPLIT_MIN, Math.min(SPLIT_MAX, (ev.clientX - r.left) / r.width));
+      setFrac(latest);
+    };
+    const up = () => {
+      setDragging(false);
+      localStorage.setItem(SPLIT_KEY, String(latest));
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  };
+
+  const column = deck.columns[col] ?? deck.columns[0];
+  const slide = column[row] ?? deck.columns[0][0];
   const dark = (THEMES[deck.theme] ?? THEMES.white).dark;
+  const posLabel = column.length > 1 ? `${col + 1}.${row + 1}` : `${col + 1}`;
 
   // Embed a pasted/dropped image as a Markdown image with a base64 data URL,
   // inserted at the cursor. Returns true if an image was handled.
@@ -139,11 +191,20 @@ export function Editor() {
   ];
 
   return (
-    <div className="md-editor">
-      <div className="source-pane">
+    <div className="md-editor" ref={editorRef}>
+      <div className="source-pane" style={{ width: `${frac * 100}%` }}>
         <div className="pane-head">
           Markdown
-          <span className="pane-hint">paste a tweet/X link on its own line to embed it; paste or drop an image to embed it; add <code>&lt;!-- fragments --&gt;</code> to reveal list items one at a time; set a slide background with <code>&lt;!-- bg: #1e293b --&gt;</code> (color, gradient, or <code>url(...)</code>); write LaTeX math as <code>$inline$</code> or <code>$$display$$</code></span>
+          <details className="help">
+            <summary title="Formatting tips">?</summary>
+            <div className="help-pop">
+              <p>Paste a <strong>tweet/X link</strong> on its own line to embed it.</p>
+              <p>Paste or drop an <strong>image</strong> to embed it inline.</p>
+              <p>Reveal list items one at a time: <code>&lt;!-- fragments --&gt;</code></p>
+              <p>Set a slide background: <code>&lt;!-- bg: #1e293b --&gt;</code> — a color, gradient, or <code>url(...)</code>.</p>
+              <p>LaTeX math: <code>$inline$</code> or <code>$$display$$</code>.</p>
+            </div>
+          </details>
         </div>
         <div className="md-toolbar">
           {TOOLS.map((t) => (
@@ -175,10 +236,19 @@ export function Editor() {
           placeholder={'Notes for this slide — only you see these.'}
         />
       </div>
+      <div
+        className={`splitter${dragging ? ' dragging' : ''}`}
+        onMouseDown={onSplitDown}
+        title="Drag to resize · double-click to reset"
+      />
       <div className="preview-pane">
-        <div className="pane-head">Preview</div>
+        <div className="pane-head">
+          Preview
+          <span className="pane-hint">slide {posLabel}</span>
+        </div>
         <PreviewStage md={slide.markdown} dark={dark} />
       </div>
+      {dragging && <div className="drag-overlay" />}
     </div>
   );
 }

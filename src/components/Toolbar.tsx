@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CANVAS_H, CANVAS_W, useStore } from '../store';
 import { renderMarkdown, parseDirectives } from '../markdown';
 import { THEME_NAMES } from '../themes';
@@ -107,9 +107,6 @@ export function Toolbar() {
   const setTheme = useStore((s) => s.setTheme);
   const setTransition = useStore((s) => s.setTransition);
   const setMode = useStore((s) => s.setMode);
-  const deleteSlide = useStore((s) => s.deleteSlide);
-  const moveColumn = useStore((s) => s.moveColumn);
-  const moveSlide = useStore((s) => s.moveSlide);
   const undo = useStore((s) => s.undo);
   const redo = useStore((s) => s.redo);
   const canUndo = useStore((s) => s.past.length > 0);
@@ -119,6 +116,20 @@ export function Toolbar() {
 
   const fileInput = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
+  const [fileOpen, setFileOpen] = useState(false);
+
+  // Close the File menu on any outside click or Escape.
+  useEffect(() => {
+    if (!fileOpen) return;
+    const close = () => setFileOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setFileOpen(false);
+    window.addEventListener('mousedown', close);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', close);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [fileOpen]);
 
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(deck, null, 2)], { type: 'application/json' });
@@ -171,33 +182,20 @@ export function Toolbar() {
 
   return (
     <div className="toolbar">
-      <div className="brand">◆ RevealSlides</div>
-      <input className="title-input" value={deck.title} onChange={(e) => setTitle(e.target.value)} />
+      <div className="brand" title="RevealSlides">◆</div>
+      <input
+        className="title-input"
+        value={deck.title}
+        onChange={(e) => setTitle(e.target.value)}
+        aria-label="Deck title"
+      />
 
       <div className="tb-group">
-        <button title="Undo (⌘Z)" disabled={!canUndo} onClick={undo}>
+        <button className="icon" title="Undo (⌘Z)" disabled={!canUndo} onClick={undo}>
           ↶
         </button>
-        <button title="Redo (⇧⌘Z)" disabled={!canRedo} onClick={redo}>
+        <button className="icon" title="Redo (⇧⌘Z)" disabled={!canRedo} onClick={redo}>
           ↷
-        </button>
-      </div>
-
-      <div className="tb-group">
-        <button title="Move slide left" onClick={() => moveColumn(-1)}>
-          ◀
-        </button>
-        <button title="Move slide right" onClick={() => moveColumn(1)}>
-          ▶
-        </button>
-        <button title="Move slide up" onClick={() => moveSlide(-1)}>
-          ▲
-        </button>
-        <button title="Move slide down" onClick={() => moveSlide(1)}>
-          ▼
-        </button>
-        <button className="danger" title="Delete current slide" onClick={deleteSlide}>
-          🗑
         </button>
       </div>
 
@@ -222,33 +220,42 @@ export function Toolbar() {
 
       <div className="tb-spacer" />
 
-      <div className="tb-group">
-        <button onClick={exportJson}>Export</button>
-        <button
-          onClick={exportHtml}
-          title="Download a standalone reveal.js .html (open it and Print to PDF, or add ?print-pdf)"
-        >
-          Export HTML
-        </button>
-        <button onClick={share} title="Copy a read-only share link to the clipboard">
-          {copied ? 'Copied!' : 'Share'}
-        </button>
-        <button onClick={() => fileInput.current?.click()}>Import</button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept="application/json"
-          hidden
-          onChange={(e) => e.target.files?.[0] && importJson(e.target.files[0])}
-        />
-        <button
-          onClick={() => {
-            if (confirm('Start a new empty deck? This replaces the current deck.')) resetDeck();
-          }}
-        >
-          New
-        </button>
+      <button onClick={share} title="Copy a read-only share link to the clipboard">
+        {copied ? 'Copied!' : 'Share'}
+      </button>
+
+      <div className="tb-menu" onMouseDown={(e) => e.stopPropagation()}>
+        <button onClick={() => setFileOpen((o) => !o)}>File ▾</button>
+        {fileOpen && (
+          <div className="menu-pop">
+            <button onClick={() => { exportJson(); setFileOpen(false); }}>Export JSON</button>
+            <button
+              title="Standalone reveal.js .html — open it and Print to PDF, or add ?print-pdf"
+              onClick={() => { exportHtml(); setFileOpen(false); }}
+            >
+              Export HTML…
+            </button>
+            <button onClick={() => { fileInput.current?.click(); setFileOpen(false); }}>Import deck…</button>
+            <div className="sep" />
+            <button
+              className="danger"
+              onClick={() => {
+                if (confirm('Start a new empty deck? This replaces the current deck.')) resetDeck();
+                setFileOpen(false);
+              }}
+            >
+              New deck
+            </button>
+          </div>
+        )}
       </div>
+      <input
+        ref={fileInput}
+        type="file"
+        accept="application/json"
+        hidden
+        onChange={(e) => e.target.files?.[0] && importJson(e.target.files[0])}
+      />
 
       <button className="present-btn" onClick={() => setMode('present')}>
         ▶ Present

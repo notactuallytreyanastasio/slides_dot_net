@@ -1,12 +1,21 @@
 :root {
-  --bg: #0e0f13;
-  --panel: #181a21;
-  --panel-2: #1f222b;
-  --line: #2c2f3a;
-  --text: #e6e8ee;
-  --muted: #9aa0ad;
-  --accent: #3b82f6;
-  --danger: #ef4444;
+  /* Clean light, monochrome chrome. Colour comes from the slides themselves. */
+  --bg: #f4f5f7; /* app backdrop */
+  --panel: #ffffff; /* toolbar, sidebars, popovers */
+  --panel-2: #f1f2f4; /* inputs, pressed surfaces */
+  --hover: #f3f4f6; /* button hover */
+  --line: #e8eaee; /* hairline borders */
+  --line-2: #d9dce1; /* stronger borders */
+  --text: #1b1d21; /* near-black */
+  --muted: #6c7178; /* secondary text */
+  --faint: #a2a7ae; /* tertiary text */
+  --primary: #1b1d21; /* primary action fill (near-black) */
+  --sel: #eceef1; /* selected surface */
+  --ring: #1b1d21; /* monochrome selection / focus ring */
+  --danger: #d83a3a; /* destructive, used sparingly */
+  --shadow-sm: 0 1px 2px rgba(16, 18, 22, 0.06), 0 1px 1px rgba(16, 18, 22, 0.04);
+  --shadow-md: 0 8px 28px rgba(16, 18, 22, 0.14);
+  --radius: 8px;
 }
 
 * {
@@ -25,28 +34,47 @@ body {
   background: var(--bg);
   color: var(--text);
   overflow: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
 button {
   font: inherit;
   color: var(--text);
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 5px 9px;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  padding: 6px 11px;
   cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, color 0.12s ease;
 }
 button:hover {
-  border-color: var(--accent);
+  background: var(--hover);
 }
-button.danger:hover {
-  border-color: var(--danger);
-  color: var(--danger);
+button:active {
+  background: var(--panel-2);
 }
 button:disabled {
   opacity: 0.4;
   cursor: default;
-  border-color: var(--line);
+}
+button.danger:hover {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+/* compact square icon button (undo/redo, etc.) */
+.icon {
+  min-width: 32px;
+  padding: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  line-height: 1;
 }
 
 input,
@@ -54,10 +82,19 @@ select,
 textarea {
   font: inherit;
   color: var(--text);
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 4px 6px;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  padding: 5px 8px;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--ring);
+}
+select {
+  cursor: pointer;
 }
 
 .app {
@@ -71,37 +108,92 @@ textarea {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px;
+  padding: 9px 14px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
   flex-wrap: wrap;
 }
 .brand {
-  font-weight: 700;
-  color: var(--accent);
-  letter-spacing: 0.3px;
+  font-size: 17px;
+  color: var(--text);
+  user-select: none;
 }
 .title-input {
-  width: 200px;
+  width: 240px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-weight: 600;
+  font-size: 15px;
+  padding: 5px 8px;
+}
+.title-input:hover {
+  background: var(--panel-2);
+}
+.title-input:focus {
+  background: var(--panel);
+  border-color: var(--line-2);
 }
 .tb-group {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   padding-left: 10px;
   border-left: 1px solid var(--line);
 }
 .tb-label {
   color: var(--muted);
   font-size: 12px;
+  margin-left: 2px;
 }
 .tb-spacer {
   flex: 1;
 }
 .present-btn {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
   font-weight: 600;
+  padding: 6px 14px;
+}
+.present-btn:hover {
+  background: #000;
+  border-color: #000;
+}
+
+/* File dropdown menu */
+.tb-menu {
+  position: relative;
+}
+.menu-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 1100;
+  min-width: 170px;
+  padding: 5px;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.menu-pop button {
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 7px 10px;
+}
+.menu-pop button:hover {
+  background: var(--panel-2);
+}
+.menu-pop .sep,
+.ctx-menu .sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--line);
 }
 
 /* Body layout */
@@ -113,18 +205,18 @@ textarea {
 
 /* Navigator */
 .navigator {
-  width: 250px;
+  width: 252px;
   background: var(--panel);
-  border-right: 1px solid var(--line);
   overflow: auto;
   flex-shrink: 0;
 }
 .nav-head {
   display: flex;
   flex-direction: column;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--line);
   font-weight: 600;
+  font-size: 13px;
   position: sticky;
   top: 0;
   background: var(--panel);
@@ -134,11 +226,12 @@ textarea {
   font-size: 11px;
   color: var(--muted);
   font-weight: 400;
+  margin-top: 2px;
 }
 .nav-grid {
   display: flex;
   gap: 22px;
-  padding: 14px 22px;
+  padding: 16px 22px;
   align-items: flex-start;
 }
 .nav-col {
@@ -149,20 +242,20 @@ textarea {
 .nav-slide {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   cursor: grab;
   border-radius: 8px;
 }
 .nav-slide:active {
   cursor: grabbing;
 }
-/* drop target while dragging a thumbnail */
-.nav-slide.drag-over {
-  box-shadow: 0 0 0 2px var(--accent);
+.nav-slide.drag-over .thumb {
+  box-shadow: 0 0 0 2px var(--ring);
 }
 .nav-index {
   font-size: 10px;
-  color: var(--muted);
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
 }
 .nav-tile {
   position: relative;
@@ -170,14 +263,19 @@ textarea {
 .thumb {
   position: relative;
   overflow: hidden;
-  border: 2px solid var(--line);
-  border-radius: 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
   cursor: pointer;
   background: #fff;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.12s ease, border-color 0.12s ease;
+}
+.thumb:hover {
+  border-color: var(--faint);
 }
 .thumb.active {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35);
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px var(--ring);
 }
 
 /* slides.com-style hover + buttons */
@@ -187,58 +285,69 @@ textarea {
   height: 22px;
   padding: 0;
   border-radius: 50%;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--accent);
+  background: var(--primary);
   border: 2px solid var(--panel);
   color: #fff;
   opacity: 0;
-  transition: opacity 0.12s;
+  transition: opacity 0.12s ease, transform 0.12s ease;
   z-index: 3;
 }
 .nav-tile:hover .plus {
   opacity: 1;
 }
 .plus:hover {
-  filter: brightness(1.15);
+  background: #000;
+  transform: scale(1.12);
 }
 .plus-right {
   right: -11px;
   top: 50%;
   transform: translateY(-50%);
 }
+.nav-tile:hover .plus-right:hover {
+  transform: translateY(-50%) scale(1.12);
+}
 .plus-down {
   bottom: -11px;
   left: 50%;
   transform: translateX(-50%);
+}
+.nav-tile:hover .plus-down:hover {
+  transform: translateX(-50%) scale(1.12);
 }
 
 /* Right-click context menu in the thumbnail rail */
 .ctx-menu {
   position: fixed;
   z-index: 1100;
-  min-width: 150px;
-  padding: 4px;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  min-width: 160px;
+  padding: 5px;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
+  gap: 1px;
 }
 .ctx-menu button {
   text-align: left;
   background: transparent;
   border: none;
   border-radius: 6px;
-  padding: 6px 10px;
+  padding: 7px 10px;
 }
 .ctx-menu button:hover {
-  background: var(--accent);
-  border: none;
+  background: var(--panel-2);
+}
+.ctx-menu button.danger:hover {
+  background: var(--panel-2);
+  color: var(--danger);
 }
 
 /* Markdown editor: source + preview */
@@ -249,10 +358,38 @@ textarea {
 }
 .source-pane {
   width: 42%;
-  min-width: 280px;
+  min-width: 240px;
+  flex: none;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+
+/* Draggable divider between source & preview panes */
+.splitter {
+  flex: 0 0 7px;
+  align-self: stretch;
+  cursor: col-resize;
+  position: relative;
+  background: transparent;
+}
+.splitter::before {
+  content: '';
+  position: absolute;
+  inset: 0 3px;
+  background: var(--line);
+  transition: background 0.12s ease;
+}
+.splitter:hover::before,
+.splitter.dragging::before {
+  background: var(--ring);
+}
+/* Captures mouse events over iframes (tweets) etc. during a drag. */
+.drag-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  cursor: col-resize;
 }
 .preview-pane {
   flex: 1;
@@ -262,14 +399,14 @@ textarea {
 }
 .pane-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
-  padding: 8px 12px;
-  font-size: 12px;
+  padding: 9px 14px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--muted);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.6px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
@@ -277,40 +414,105 @@ textarea {
   font-weight: 400;
   text-transform: none;
   letter-spacing: 0;
-  color: #6c7280;
+  color: var(--faint);
 }
+
+/* Inline help popover (replaces the long inline hint) */
+.help {
+  position: relative;
+  margin-left: auto;
+}
+.help > summary {
+  list-style: none;
+  cursor: pointer;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.help > summary::-webkit-details-marker {
+  display: none;
+}
+.help[open] > summary {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.help-pop {
+  position: absolute;
+  right: 0;
+  top: 26px;
+  z-index: 30;
+  width: 330px;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  box-shadow: var(--shadow-md);
+  padding: 12px 14px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--muted);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.help-pop p {
+  margin: 0 0 8px;
+}
+.help-pop p:last-child {
+  margin-bottom: 0;
+}
+.help-pop code {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.5px 4px;
+  font-size: 11px;
+  color: var(--text);
+}
+
 /* Markdown formatting toolbar above the source textarea */
 .md-toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px;
-  padding: 5px 10px;
+  gap: 2px;
+  padding: 6px 10px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
 .md-tool {
-  min-width: 28px;
-  padding: 3px 7px;
+  min-width: 30px;
+  padding: 4px 8px;
   font-size: 12px;
   background: transparent;
   border-color: transparent;
+  color: var(--muted);
 }
 .md-tool:hover {
   background: var(--panel-2);
-  border-color: var(--line);
+  color: var(--text);
 }
 .source-area {
   flex: 1;
   resize: none;
   border: 0;
   border-radius: 0;
-  background: #0c0d11;
-  color: #d6dae3;
+  background: var(--panel);
+  color: #24272c;
   font-family: 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.65;
   padding: 16px 18px;
   outline: none;
+}
+.source-area::placeholder,
+.notes-area::placeholder {
+  color: var(--faint);
 }
 .notes-head {
   border-top: 1px solid var(--line);
@@ -321,11 +523,11 @@ textarea {
   resize: none;
   border: 0;
   border-radius: 0;
-  background: #0c0d11;
-  color: #c7cdd8;
+  background: #fafbfc;
+  color: #3d4045;
   font-family: 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
   font-size: 13px;
-  line-height: 1.55;
+  line-height: 1.6;
   padding: 12px 18px;
   outline: none;
 }
@@ -334,8 +536,8 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #0a0b0e;
-  background-image: radial-gradient(circle, #1a1c22 1px, transparent 1px);
+  background: var(--bg);
+  background-image: radial-gradient(circle, #dfe2e7 1px, transparent 1px);
   background-size: 22px 22px;
   overflow: hidden;
   min-height: 0;
@@ -343,10 +545,15 @@ textarea {
 .preview-frame {
   position: relative;
   overflow: hidden;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+  border-radius: 4px;
+  box-shadow: 0 12px 36px rgba(16, 18, 22, 0.16), 0 2px 8px rgba(16, 18, 22, 0.08);
 }
 
-/* A rendered markdown slide (editor preview + thumbnails). Approximates reveal. */
+/* ===========================================================================
+   Slide content (editor preview + thumbnails). This is the SLIDE itself, not
+   app chrome — it mirrors reveal so the preview matches the presentation.
+   Do not fold these into the monochrome chrome palette above.
+   ========================================================================= */
 .md-slide {
   width: 960px;
   height: 700px;
@@ -547,7 +754,14 @@ textarea {
   top: 14px;
   right: 14px;
   z-index: 1001;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  padding: 6px 14px;
+}
+.exit-present:hover {
+  background: rgba(0, 0, 0, 0.75);
 }
 
 /* Shown when a #/view/ share link fails to decode. */
