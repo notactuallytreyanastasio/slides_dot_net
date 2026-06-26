@@ -216,6 +216,31 @@ textarea {
   transform: translateX(-50%);
 }
 
+/* Right-click context menu in the thumbnail rail */
+.ctx-menu {
+  position: fixed;
+  z-index: 1100;
+  min-width: 150px;
+  padding: 4px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+}
+.ctx-menu button {
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+.ctx-menu button:hover {
+  background: var(--accent);
+  border: none;
+}
+
 /* Markdown editor: source + preview */
 .md-editor {
   flex: 1;
@@ -415,12 +440,83 @@ textarea {
   min-height: 1em;
 }
 
-/* Present overlay */
+/* Fenced code block wrapper: hosts the hover copy button and the line-number
+   gutter. Transparent — the card (shadow/radius) stays on the inner <pre>. */
+.md-slide .md-code {
+  position: relative;
+  margin: 0.4em auto;
+  max-width: 100%;
+}
+.md-slide .md-code pre {
+  display: flex;
+  margin: 0;
+}
+/* Copy button — atom-one-dark palette so it sits on the dark card; reveals on
+   hover and turns green briefly after a successful copy (set in JS). */
+.md-slide .md-code-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  font-size: 0.28em;
+  font-family: inherit;
+  background: rgba(40, 44, 52, 0.85);
+  color: #abb2bf;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 5px;
+  padding: 3px 8px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.md-slide .md-code:hover .md-code-copy {
+  opacity: 1;
+}
+.md-slide .md-code-copy.copied {
+  color: #98c379;
+}
+/* Line-number gutter: a sibling column laid out left of the code. Its vertical
+   padding (0.9em) and line-height (1.45) MUST match `.md-slide pre code.hljs`
+   below so number N aligns with code row N — keep these in sync if either
+   changes. font-size is inherited from <pre> (0.5em), matching the code. */
+.md-slide .md-code-gutter {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  text-align: right;
+  user-select: none;
+  color: #5c6370;
+  background: #282c34;
+  padding: 0.9em 0.7em 0.9em 1.1em;
+  line-height: 1.45;
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+  border-top-left-radius: 10px;
+  border-bottom-left-radius: 10px;
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
+}
+/* When a gutter is present the code rounds only on the right and butts against
+   the gutter (no double left padding). */
+.md-slide .md-code-gutter + code.hljs {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  padding-left: 1em;
+}
+/* In the flex <pre> row, let the code take the remaining width and keep its own
+   horizontal scroll (min-width:0 stops flex from refusing to shrink). */
+.md-slide .md-code pre code.hljs {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Present overlay. reveal's slides are transparent, so this surface IS the slide
+   background — paint it with the active theme's background colour (themes set
+   --r-background-color on :root) so light themes aren't shown on black. Falls
+   back to black until the theme stylesheet loads. */
 .present-overlay {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: #000;
+  background: var(--r-background-color, #000);
 }
 .present-overlay .reveal {
   width: 100%;
@@ -432,4 +528,14 @@ textarea {
   right: 14px;
   z-index: 1001;
   background: rgba(0, 0, 0, 0.6);
+}
+
+/* Shown when a #/view/ share link fails to decode. */
+.invalid-share {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  font-size: 1.1rem;
+  color: #888;
 }
