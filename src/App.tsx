@@ -1,9 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, lazy, Suspense } from 'react';
 import { useStore } from './store';
 import { Toolbar } from './components/Toolbar';
 import { SlideNavigator } from './components/SlideNavigator';
 import { Editor } from './components/Editor';
-import { Present } from './components/Present';
+
+const Present = lazy(() => import('./components/Present').then((m) => ({ default: m.Present })));
 
 // True when the user is typing in a field, so navigation keys are left alone.
 function inField(el: EventTarget | null) {
@@ -52,7 +53,11 @@ export default function App() {
         <SlideNavigator />
         <Editor />
       </div>
-      {mode === 'present' && <Present />}
+      {mode === 'present' && (
+        <Suspense fallback={null}>
+          <Present />
+        </Suspense>
+      )}
     </div>
   );
 }
