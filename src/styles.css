@@ -279,6 +279,26 @@ textarea {
   letter-spacing: 0;
   color: #6c7280;
 }
+/* Markdown formatting toolbar above the source textarea */
+.md-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 5px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.md-tool {
+  min-width: 28px;
+  padding: 3px 7px;
+  font-size: 12px;
+  background: transparent;
+  border-color: transparent;
+}
+.md-tool:hover {
+  background: var(--panel-2);
+  border-color: var(--line);
+}
 .source-area {
   flex: 1;
   resize: none;

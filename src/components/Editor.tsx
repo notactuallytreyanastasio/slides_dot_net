@@ -1,8 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { ClipboardEvent, DragEvent } from 'react';
+import type { ClipboardEvent, DragEvent, KeyboardEvent } from 'react';
 import { CANVAS_H, CANVAS_W, useStore } from '../store';
 import { MarkdownSlide, parseDirectives } from '../markdown';
 import { THEMES } from '../themes';
+
+// A single edit on the Markdown text + where the selection should land after.
+type Edit = (value: string, selStart: number, selEnd: number) => { value: string; selStart: number; selEnd: number };
 
 // Turn a background directive VALUE into a CSS `background` shorthand for the
 // static preview/thumbnail. Images get explicit cover sizing so they fill the
@@ -80,12 +83,74 @@ export function Editor() {
     if (embedImage(e.dataTransfer?.files)) e.preventDefault();
   };
 
+  // Apply a Markdown edit at the current textarea selection, then restore the
+  // caret/selection the transform asked for (the textarea is controlled, so the
+  // value lands on the next render — set the range after that).
+  const apply = (fn: Edit) => {
+    const ta = sourceRef.current;
+    if (!ta) return;
+    const r = fn(slide.markdown, ta.selectionStart, ta.selectionEnd);
+    setMarkdown(r.value);
+    requestAnimationFrame(() => {
+      ta.focus();
+      ta.setSelectionRange(r.selStart, r.selEnd);
+    });
+  };
+
+  // Wrap the selection (or a placeholder) in `before`/`after`.
+  const wrap = (before: string, after = before, placeholder = ''): Edit => (v, s, e) => {
+    const sel = v.slice(s, e) || placeholder;
+    const start = s + before.length;
+    return { value: v.slice(0, s) + before + sel + after + v.slice(e), selStart: start, selEnd: start + sel.length };
+  };
+
+  // Prepend a prefix (heading/list/quote) to the start of the current line.
+  const linePrefix = (prefix: string): Edit => (v, s) => {
+    const lineStart = v.lastIndexOf('\n', s - 1) + 1;
+    return { value: v.slice(0, lineStart) + prefix + v.slice(lineStart), selStart: s + prefix.length, selEnd: s + prefix.length };
+  };
+
+  // Insert a Markdown link, selecting the "url" so it's ready to overtype.
+  const link: Edit = (v, s, e) => {
+    const sel = v.slice(s, e) || 'text';
+    const urlStart = s + 1 + sel.length + 2; // past "[sel]("
+    return { value: `${v.slice(0, s)}[${sel}](url)${v.slice(e)}`, selStart: urlStart, selEnd: urlStart + 3 };
+  };
+
+  // ⌘B / ⌘I / ⌘K inside the source textarea.
+  const onSourceKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'b') (e.preventDefault(), apply(wrap('**', '**', 'bold')));
+    else if (k === 'i') (e.preventDefault(), apply(wrap('*', '*', 'italic')));
+    else if (k === 'k') (e.preventDefault(), apply(link));
+  };
+
+  const TOOLS: { label: string; title: string; run: () => void }[] = [
+    { label: 'H1', title: 'Heading 1', run: () => apply(linePrefix('# ')) },
+    { label: 'H2', title: 'Heading 2', run: () => apply(linePrefix('## ')) },
+    { label: 'B', title: 'Bold (⌘B)', run: () => apply(wrap('**', '**', 'bold')) },
+    { label: 'I', title: 'Italic (⌘I)', run: () => apply(wrap('*', '*', 'italic')) },
+    { label: '• List', title: 'Bullet list', run: () => apply(linePrefix('- ')) },
+    { label: '❝', title: 'Quote', run: () => apply(linePrefix('> ')) },
+    { label: '🔗', title: 'Link (⌘K)', run: () => apply(link) },
+    { label: '</>', title: 'Inline code', run: () => apply(wrap('`', '`', 'code')) },
+    { label: '{ }', title: 'Code block', run: () => apply(wrap('\n```\n', '\n```\n', 'code')) },
+  ];
+
   return (
     <div className="md-editor">
       <div className="source-pane">
         <div className="pane-head">
           Markdown
           <span className="pane-hint">paste a tweet/X link on its own line to embed it; paste or drop an image to embed it; add <code>&lt;!-- fragments --&gt;</code> to reveal list items one at a time; set a slide background with <code>&lt;!-- bg: #1e293b --&gt;</code> (color, gradient, or <code>url(...)</code>); write LaTeX math as <code>$inline$</code> or <code>$$display$$</code></span>
+        </div>
+        <div className="md-toolbar">
+          {TOOLS.map((t) => (
+            <button key={t.title} className="md-tool" title={t.title} onMouseDown={(e) => e.preventDefault()} onClick={t.run}>
+              {t.label}
+            </button>
+          ))}
         </div>
         <textarea
           ref={sourceRef}
@@ -95,6 +160,7 @@ export function Editor() {
           onChange={(e) => setMarkdown(e.target.value)}
           onPaste={onPaste}
           onDrop={onDrop}
+          onKeyDown={onSourceKey}
           placeholder={'# Heading\n\n- point one\n- point two'}
         />
         <div className="pane-head notes-head">
