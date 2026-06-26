@@ -1,7 +1,8 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { CANVAS_H, CANVAS_W, useStore } from '../store';
 import { renderMarkdown, parseDirectives } from '../markdown';
 import { THEME_NAMES } from '../themes';
+import { buildViewerUrl } from '../share';
 import type { Deck, Slide } from '../types';
 
 const TRANSITIONS = ['none', 'fade', 'slide', 'convex', 'concave', 'zoom'];
@@ -117,6 +118,7 @@ export function Toolbar() {
   const resetDeck = useStore((s) => s.resetDeck);
 
   const fileInput = useRef<HTMLInputElement>(null);
+  const [copied, setCopied] = useState(false);
 
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(deck, null, 2)], { type: 'application/json' });
@@ -139,6 +141,18 @@ export function Toolbar() {
     a.download = `${deck.title.replace(/\s+/g, '-').toLowerCase() || 'deck'}.html`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  // Copy a no-backend, read-only viewer link (the deck compressed into the URL
+  // hash) to the clipboard, with brief "Copied!" feedback.
+  const share = async () => {
+    try {
+      await navigator.clipboard.writeText(buildViewerUrl(deck));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      alert('Could not copy the share link.');
+    }
   };
 
   const importJson = (file: File) => {
@@ -215,6 +229,9 @@ export function Toolbar() {
           title="Download a standalone reveal.js .html (open it and Print to PDF, or add ?print-pdf)"
         >
           Export HTML
+        </button>
+        <button onClick={share} title="Copy a read-only share link to the clipboard">
+          {copied ? 'Copied!' : 'Share'}
         </button>
         <button onClick={() => fileInput.current?.click()}>Import</button>
         <input

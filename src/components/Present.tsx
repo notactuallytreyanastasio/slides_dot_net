@@ -5,7 +5,7 @@ import 'reveal.js/dist/reveal.css';
 import { CANVAS_H, CANVAS_W, useStore } from '../store';
 import { MarkdownSlide, parseDirectives } from '../markdown';
 import { THEMES } from '../themes';
-import type { Slide } from '../types';
+import type { Deck, Slide } from '../types';
 
 // Map a background directive VALUE to the matching reveal.js section attribute:
 // url(...) => data-background-image (bare URL), gradient(...) =>
@@ -28,8 +28,14 @@ function SlideSection({ slide, dark }: { slide: Slide; dark: boolean }) {
   );
 }
 
-export function Present() {
-  const deck = useStore((s) => s.deck);
+// When a `deck` prop is supplied (read-only viewer), Present renders THAT deck
+// instead of the store deck and never touches the store. `viewer` hides the Exit
+// button and stops Esc from switching to edit mode.
+export function Present({ deck: deckProp, viewer = false }: { deck?: Deck; viewer?: boolean } = {}) {
+  // Subscribe to the store unconditionally so the hook count stays stable
+  // between edit and viewer use, then prefer the explicit prop deck.
+  const storeDeck = useStore((s) => s.deck);
+  const deck = deckProp ?? storeDeck;
   const setMode = useStore((s) => s.setMode);
   const deckRef = useRef<HTMLDivElement>(null);
   const theme = THEMES[deck.theme] ?? THEMES.white;
@@ -71,20 +77,24 @@ export function Present() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Esc exits the presentation back to the editor.
+  // Esc exits the presentation back to the editor — but never in viewer mode,
+  // where there is no editor to return to.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (viewer) return;
       if (e.key === 'Escape') setMode('edit');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [setMode]);
+  }, [setMode, viewer]);
 
   return (
     <div className="present-overlay">
-      <button className="exit-present" onClick={() => setMode('edit')}>
-        ✕ Exit (Esc)
-      </button>
+      {!viewer && (
+        <button className="exit-present" onClick={() => setMode('edit')}>
+          ✕ Exit (Esc)
+        </button>
+      )}
       <div className="reveal" ref={deckRef}>
         <div className="slides">
           {deck.columns.map((column, ci) =>
