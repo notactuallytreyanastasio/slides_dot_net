@@ -36,7 +36,7 @@ function PreviewStage({ md, dark }: { md: string; dark: boolean }) {
     <div className="preview-wrap" ref={wrapRef}>
       <div className="preview-frame" style={{ width: CANVAS_W * scale, height: CANVAS_H * scale }}>
         <div style={{ width: CANVAS_W, height: CANVAS_H, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
-          <MarkdownSlide md={md} className={`md-slide${dark ? ' dark' : ''}`} style={background ? { background } : undefined} hydrateTweets tweetTheme={dark ? 'dark' : 'light'} />
+          <MarkdownSlide md={md} className={`md-slide${dark ? ' dark' : ''}`} style={background ? { background } : undefined} hydrateTweets hydrateCode tweetTheme={dark ? 'dark' : 'light'} />
         </div>
       </div>
     </div>

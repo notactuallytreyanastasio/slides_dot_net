@@ -113,7 +113,7 @@ export function parseDirectives(md: string): SlideDirectives {
 // placeholder div that gets hydrated into a live embed by <MarkdownSlide>.
 // Directives ("<!-- fragments -->", "<!-- bg: ... -->") are parsed and stripped
 // up front so they never leak into the output, in preview or present.
-export function renderMarkdown(md: string): string {
+export function renderMarkdown(md: string, codeTools = false): string {
   const { fragments, body } = parseDirectives(md);
   const prepared = body
     .split('\n')
@@ -132,7 +132,35 @@ export function renderMarkdown(md: string): string {
     // stepped (present mode); the editor preview never loads it, so all show.
     html = html.replace(/<li(?=[\s>])/g, '<li class="fragment"');
   }
+  // The copy button + line-number gutter are an editor-authoring affordance,
+  // styled under `.md-slide`. Only emit them when asked (the editor preview), so
+  // present mode, thumbnails and the static HTML export get clean code blocks.
+  if (codeTools) html = augmentCodeBlocks(html);
   return html;
+}
+
+// marked-highlight emits each fenced block as `<pre><code class="hljs ...">...
+// hljs spans...</code></pre>`. Wrap each in a `.md-code` div carrying a copy
+// button and (for multi-line blocks) a CSS line-number gutter. The gutter is a
+// SEPARATE sibling built from a plain newline COUNT of the rendered HTML — the
+// hljs token spans are passed through verbatim, so multi-line tokens (block
+// comments, template strings) keep their nesting intact. The copy button is
+// hydrated in <MarkdownSlide>; in the static HTML export it is inert markup.
+const CODE_BLOCK = /<pre><code class="hljs([^"]*)">([\s\S]*?)<\/code><\/pre>/g;
+function augmentCodeBlocks(html: string): string {
+  return html.replace(CODE_BLOCK, (_m, cls, inner) => {
+    // highlight.js preserves source newlines literally, so a newline count maps
+    // to rendered rows; strip a trailing fence newline so there's no extra row.
+    const lineCount = inner.replace(/\n$/, '').split('\n').length;
+    const gutter =
+      lineCount > 1
+        ? `<span class="md-code-gutter" aria-hidden="true">${Array.from(
+            { length: lineCount },
+            (_, i) => `<span>${i + 1}</span>`,
+          ).join('')}</span>`
+        : '';
+    return `<div class="md-code"><button class="md-code-copy" type="button" aria-label="Copy code">Copy</button><pre>${gutter}<code class="hljs${cls}">${inner}</code></pre></div>`;
+  });
 }
 
 // Renders rendered-markdown HTML and replaces tweet placeholders with live
@@ -143,16 +171,52 @@ export function MarkdownSlide({
   className,
   style,
   hydrateTweets = false,
+  hydrateCode = false,
   tweetTheme = 'light',
 }: {
   md: string;
   className?: string;
   style?: CSSProperties;
   hydrateTweets?: boolean;
+  hydrateCode?: boolean;
   tweetTheme?: 'light' | 'dark';
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const html = useMemo(() => renderMarkdown(md), [md]);
+  const html = useMemo(() => renderMarkdown(md, hydrateCode), [md, hydrateCode]);
+
+  // Wire up the per-block copy buttons. Mirrors the tweet hydration: only the
+  // editor preview and Present opt in (thumbnails leave buttons inert), and the
+  // dataset.bound guard avoids double-binding across re-renders. Buttons are
+  // recreated whenever `html` changes (dangerouslySetInnerHTML), so old
+  // listeners are GC'd with their nodes and the flag resets naturally.
+  useEffect(() => {
+    if (!hydrateCode || !ref.current) return;
+    const buttons = Array.from(ref.current.querySelectorAll<HTMLButtonElement>('.md-code-copy'));
+    buttons.forEach((btn) => {
+      if (btn.dataset.bound === '1') return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', () => {
+        const code = btn.parentElement?.querySelector('code');
+        if (!code) return;
+        navigator.clipboard
+          .writeText(code.innerText)
+          .then(() => {
+            btn.textContent = 'Copied!';
+            btn.classList.add('copied');
+            setTimeout(() => {
+              btn.textContent = 'Copy';
+              btn.classList.remove('copied');
+            }, 1200);
+          })
+          .catch(() => {
+            btn.textContent = 'Failed';
+            setTimeout(() => {
+              btn.textContent = 'Copy';
+            }, 1200);
+          });
+      });
+    });
+  }, [html, hydrateCode]);
 
   useEffect(() => {
     if (!hydrateTweets || !ref.current) return;
