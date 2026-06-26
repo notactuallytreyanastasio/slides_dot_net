@@ -45,6 +45,19 @@ export default function App() {
         return;
       }
 
+      // Duplicate the current slide (⌘D), and start presenting (⌘↵ or F5).
+      if (mod && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        const { col, row, duplicateSlide } = useStore.getState();
+        duplicateSlide(col, row);
+        return;
+      }
+      if (e.key === 'F5' || (mod && e.key === 'Enter')) {
+        e.preventDefault();
+        useStore.getState().setMode('present');
+        return;
+      }
+
       // Arrow navigation only when not editing text.
       if (inField(e.target)) return;
       const { col, row, selectSlide } = useStore.getState();

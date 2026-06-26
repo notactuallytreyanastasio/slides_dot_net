@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CANVAS_H, CANVAS_W, useStore } from '../store';
 import { MarkdownSlide, parseDirectives } from '../markdown';
 import { bgStyle } from './Editor';
@@ -39,6 +39,14 @@ export function SlideNavigator() {
   // Right-click context menu: cursor position + which slide it targets.
   const [menu, setMenu] = useState<{ x: number; y: number; col: number; row: number } | null>(null);
 
+  // Keep the selected thumbnail visible as the selection moves (arrow keys, etc).
+  const activeRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [col, row]);
+
+  const total = deck.columns.reduce((n, c) => n + c.length, 0);
+
   // Close the menu on any outside click or Escape. Registered only while open,
   // after the opening click, so it can't dismiss the menu it just spawned.
   useEffect(() => {
@@ -64,7 +72,7 @@ export function SlideNavigator() {
   return (
     <div className="navigator">
       <div className="nav-head">
-        <span>Slides</span>
+        <span>Slides · {total}</span>
         <span className="hint">→ horizontal · ↓ vertical · drag to reorder</span>
       </div>
       <div className="nav-grid">
@@ -74,6 +82,7 @@ export function SlideNavigator() {
               <div
                 className={`nav-slide${over === `${ci},${ri}` ? ' drag-over' : ''}`}
                 key={slide.id}
+                ref={ci === col && ri === row ? activeRef : undefined}
                 draggable
                 onDragStart={() => setDrag({ col: ci, row: ri })}
                 onDragEnd={() => {
