@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CANVAS_H, CANVAS_W, useStore } from '../store';
 import { MarkdownSlide, parseDirectives } from '../markdown';
 import { bgStyle } from './Editor';
@@ -27,12 +27,33 @@ export function SlideNavigator() {
   const selectSlide = useStore((s) => s.selectSlide);
   const addColumnAfter = useStore((s) => s.addColumnAfter);
   const addSlideAfter = useStore((s) => s.addSlideAfter);
+  const duplicateSlide = useStore((s) => s.duplicateSlide);
+  const deleteSlide = useStore((s) => s.deleteSlide);
   const moveSlideTo = useStore((s) => s.moveSlideTo);
   const dark = (THEMES[deck.theme] ?? THEMES.white).dark;
 
   // The slide being dragged and the drop target currently under the cursor.
   const [drag, setDrag] = useState<{ col: number; row: number } | null>(null);
   const [over, setOver] = useState<string | null>(null);
+
+  // Right-click context menu: cursor position + which slide it targets.
+  const [menu, setMenu] = useState<{ x: number; y: number; col: number; row: number } | null>(null);
+
+  // Close the menu on any outside click or Escape. Registered only while open,
+  // after the opening click, so it can't dismiss the menu it just spawned.
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenu(null);
+    };
+    window.addEventListener('mousedown', close);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', close);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [menu]);
 
   const drop = (ci: number, ri: number) => {
     if (drag) moveSlideTo(drag, { col: ci, row: ri });
@@ -68,6 +89,10 @@ export function SlideNavigator() {
                   e.preventDefault();
                   drop(ci, ri);
                 }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setMenu({ x: e.clientX, y: e.clientY, col: ci, row: ri });
+                }}
               >
                 <span className="nav-index">
                   {ci + 1}
@@ -95,6 +120,14 @@ export function SlideNavigator() {
           </div>
         ))}
       </div>
+      {menu && (
+        <div className="ctx-menu" style={{ left: menu.x, top: menu.y }} onMouseDown={(e) => e.stopPropagation()}>
+          <button onClick={() => { selectSlide(menu.col, menu.row); duplicateSlide(menu.col, menu.row); setMenu(null); }}>Duplicate</button>
+          <button onClick={() => { selectSlide(menu.col, menu.row); deleteSlide(); setMenu(null); }}>Delete</button>
+          <button onClick={() => { addColumnAfter(menu.col); setMenu(null); }}>Add slide right</button>
+          <button onClick={() => { selectSlide(menu.col, menu.row); addSlideAfter(menu.col, menu.row); setMenu(null); }}>Add slide below</button>
+        </div>
+      )}
     </div>
   );
 }

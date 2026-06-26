@@ -62,6 +62,7 @@ interface State {
   // slides.com-style inserts at an explicit position
   addColumnAfter: (col: number) => void;
   addSlideAfter: (col: number, row: number) => void;
+  duplicateSlide: (col: number, row: number) => void;
   deleteSlide: () => void;
   moveColumn: (dir: -1 | 1) => void;
   moveSlide: (dir: -1 | 1) => void;
@@ -140,6 +141,17 @@ export const useStore = create<State>()(
           const hist = record();
           const next = structuredClone(get().deck);
           next.columns[col].splice(row + 1, 0, makeSlide());
+          set({ deck: next, col, row: row + 1, lastEdit: null, ...hist });
+        },
+
+        // Deep-clone the slide, give it a fresh id, drop the copy right below the
+        // source in the same column, and select the copy.
+        duplicateSlide: (col, row) => {
+          const hist = record();
+          const next = structuredClone(get().deck);
+          const src = next.columns[col][row];
+          const copy: Slide = { ...structuredClone(src), id: uid() };
+          next.columns[col].splice(row + 1, 0, copy);
           set({ deck: next, col, row: row + 1, lastEdit: null, ...hist });
         },
 
