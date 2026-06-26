@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      :root {
+        --text: #1b1d21;
+        --muted: #6c7178;
+        --faint: #a2a7ae;
+        --line: #d9dce1;
+      }
+      html, body { width: 1200px; height: 630px; }
+      body {
+        font-family: -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        color: var(--text);
+        background: #f7f8fa;
+        background-image: radial-gradient(circle, #e1e4e9 1.4px, transparent 1.4px);
+        background-size: 26px 26px;
+        display: flex;
+        align-items: center;
+        padding: 70px;
+        gap: 40px;
+      }
+      .left { flex: 1; }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        padding: 8px 16px 8px 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(16, 18, 22, 0.05);
+      }
+      .brand .mark { font-size: 22px; }
+      h1 {
+        margin-top: 34px;
+        font-size: 72px;
+        line-height: 1.02;
+        letter-spacing: -0.035em;
+        font-weight: 800;
+      }
+      h1 .dim { color: var(--faint); }
+      .sub {
+        margin-top: 26px;
+        font-size: 26px;
+        line-height: 1.45;
+        color: var(--muted);
+        max-width: 560px;
+        font-weight: 400;
+      }
+      .url {
+        margin-top: 40px;
+        font-family: 'SF Mono', Menlo, Consolas, monospace;
+        font-size: 20px;
+        color: var(--text);
+        font-weight: 600;
+      }
+      .url .slash { color: var(--faint); }
+
+      /* 2D slide-map visual: the signature reveal.js horizontal + vertical grid */
+      .map { position: relative; width: 380px; height: 470px; flex: none; }
+      .card {
+        position: absolute;
+        width: 168px;
+        height: 122px;
+        background: #fff;
+        border: 1.5px solid var(--line);
+        border-radius: 12px;
+        box-shadow: 0 8px 22px rgba(16, 18, 22, 0.10);
+        padding: 16px 18px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 9px;
+      }
+      .card.active {
+        border: 2.5px solid var(--text);
+        box-shadow: 0 12px 30px rgba(16, 18, 22, 0.18);
+      }
+      .bar { height: 8px; border-radius: 4px; background: #e7e9ed; }
+      .bar.title { height: 15px; width: 78%; background: var(--text); border-radius: 5px; }
+      .bar.s1 { width: 95%; }
+      .bar.s2 { width: 70%; }
+      .a { position: absolute; color: var(--faint); font-size: 30px; font-weight: 700; }
+
+      /* positions */
+      .c1 { left: 0; top: 0; }
+      .c2 { right: 0; top: 0; }
+      .c3 { right: 0; top: 174px; }
+      .c4 { right: 0; top: 348px; }
+      .arrow-right { left: 176px; top: 44px; }
+      .arrow-down-1 { right: 76px; top: 126px; }
+      .arrow-down-2 { right: 76px; top: 300px; }
+    </style>
+  </head>
+  <body>
+    <div class="left">
+      <div class="brand"><span class="mark">◆</span> RevealSlides</div>
+      <h1>Decks in Markdown.<br /><span class="dim">Presented in the browser.</span></h1>
+      <div class="sub">A reveal.js presentation editor — 2D slide navigation, live preview, themes, code &amp; math, tweet embeds.</div>
+      <div class="url">slides.bobbby.online</div>
+    </div>
+
+    <div class="map">
+      <div class="card c1"><div class="bar title"></div><div class="bar s1"></div><div class="bar s2"></div></div>
+      <div class="card active c2"><div class="bar title"></div><div class="bar s1"></div><div class="bar s2"></div></div>
+      <div class="card c3"><div class="bar title"></div><div class="bar s1"></div></div>
+      <div class="card c4"><div class="bar title"></div><div class="bar s1"></div><div class="bar s2"></div></div>
+      <div class="a arrow-right">→</div>
+      <div class="a arrow-down-1">↓</div>
+      <div class="a arrow-down-2">↓</div>
+    </div>
+  </body>
+</html>
